@@ -1,0 +1,75 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 606 >>
+stream
+BT
+/F1 11 Tf
+72 730 Td
+(FICTIONAL SAMPLE CASE RECORD - NOT A REAL CASE) Tj
+0 -22 Td
+(Page 1 - Vehicle repair dispute) Tj
+0 -22 Td
+(Applicant: Mira Sen. Respondent: Northstar Repair Workshop.) Tj
+0 -22 Td
+(The applicant says the vehicle was delivered for engine repair on 3 March 2025.) Tj
+0 -22 Td
+(The repair invoice is dated 10 March 2025.) Tj
+0 -22 Td
+(A written notice was served on 14 March 2025.) Tj
+0 -22 Td
+(Argument 1: The workshop did not replace the damaged oil pump listed in its estimate.) Tj
+0 -22 Td
+(Argument 2: The invoice charged for work that the applicant says was not completed.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 498 >>
+stream
+BT
+/F1 11 Tf
+72 730 Td
+(FICTIONAL SAMPLE CASE RECORD - NOT A REAL CASE) Tj
+0 -22 Td
+(Page 2 - Remaining submissions) Tj
+0 -22 Td
+(Argument 3: The repair record notes continuing engine noise after the vehicle was returned.) Tj
+0 -22 Td
+(The applicant requests reimbursement of the repair charge and inspection costs.) Tj
+0 -22 Td
+(The workshop denies that the engine noise was caused by its repair work.) Tj
+0 -22 Td
+(This synthetic record contains no court ruling or binding legal principle.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000000904 00000 n 
+0000001030 00000 n 
+0000001579 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1649
+%%EOF
