@@ -277,4 +277,4 @@ LexFab_AI/
   are authorized to use.
 - Keep API keys in `backend/.env`; never commit real credentials.
 
-For backend-specific details, see [backend/README.md](./backend/README.md).
+
