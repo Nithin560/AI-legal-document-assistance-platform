@@ -148,7 +148,7 @@ async def search_precedents(query: str, *, pagenum: int = 0, max_results: int | 
 
                 async with semaphore:
                     try:
-                        document_response = await client.get(
+                        document_response = await client.post(
                             f"{base_url}/doc/{item['tid']}/",
                             headers=headers,
                         )

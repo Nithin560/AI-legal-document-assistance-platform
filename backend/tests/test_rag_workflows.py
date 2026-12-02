@@ -247,30 +247,35 @@ class KanoonApiTests(unittest.IsolatedAsyncioTestCase):
                 return self.payload
 
         class FakeClient:
+            def __init__(self):
+                self.request_urls = []
+
             async def __aenter__(self):
                 return self
 
             async def __aexit__(self, *args):
                 return None
 
-            async def post(self, *args, **kwargs):
-                return FakeResponse(
-                    {
-                        "found": 1,
-                        "docs": [
-                            {
-                                "tid": 88,
-                                "title": "Example v State",
-                                "headline": "Search excerpt",
-                            }
-                        ],
-                    }
-                )
-
-            async def get(self, *args, **kwargs):
-                return FakeResponse(
-                    {"title": "Example v State", "doc": "<p>Judgment text.</p>"}
-                )
+            async def post(self, url, *args, **kwargs):
+                self.request_urls.append(url)
+                if url.endswith("/search/"):
+                    return FakeResponse(
+                        {
+                            "found": 1,
+                            "docs": [
+                                {
+                                    "tid": 88,
+                                    "title": "Example v State",
+                                    "headline": "Search excerpt",
+                                }
+                            ],
+                        }
+                    )
+                if url.endswith("/doc/88/"):
+                    return FakeResponse(
+                        {"title": "Example v State", "doc": "<p>Judgment text.</p>"}
+                    )
+                raise AssertionError(f"Unexpected Indian Kanoon API endpoint: {url}")
 
         settings = SimpleNamespace(
             ikanoon_api_token="test-token",
@@ -279,11 +284,19 @@ class KanoonApiTests(unittest.IsolatedAsyncioTestCase):
             ikanoon_max_results=5,
             ikanoon_max_document_chars=10000,
         )
+        fake_client = FakeClient()
         with patch("app.services.kanoon_service.get_settings", return_value=settings), patch(
-            "app.services.kanoon_service.httpx.AsyncClient", return_value=FakeClient()
+            "app.services.kanoon_service.httpx.AsyncClient", return_value=fake_client
         ):
             result = await search_precedents("test query", max_results=5)
 
+        self.assertEqual(
+            fake_client.request_urls,
+            [
+                "https://api.indiankanoon.org/search/",
+                "https://api.indiankanoon.org/doc/88/",
+            ],
+        )
         self.assertEqual(result["results"][0]["judgment_text"], "Judgment text.")
         self.assertEqual(result["results"][0]["retrieval_status"], "full_judgment")
 
