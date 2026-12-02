@@ -1,1 +1,1 @@
-"""Core integrations (LLM, embeddings, vector store)."""
+"""Core integrations such as the language model."""

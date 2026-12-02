@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -9,7 +8,6 @@ from app.api.routes_chat import router as chat_router
 from app.api.routes_documents import router as documents_router
 from app.api.routes_health import router as health_router
 from app.config import get_settings
-from app.core.embeddings import get_embedding_model
 from app.db.init_db import init_db
 
 logger = logging.getLogger(__name__)
@@ -18,7 +16,6 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    settings.chroma_dir_path.mkdir(parents=True, exist_ok=True)
     settings.upload_dir_path.mkdir(parents=True, exist_ok=True)
 
     try:
@@ -27,12 +24,6 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         # Allow the app to start even if PostgreSQL is unavailable so health/docs remain accessible.
         logger.warning("Database initialization failed: %s", exc)
-
-    try:
-        await asyncio.to_thread(get_embedding_model)
-        logger.info("Document embedding model initialized.")
-    except Exception:
-        logger.exception("Embedding model warm-up failed; document upload will retry initialization.")
 
     yield
 

@@ -49,7 +49,7 @@ async def upload_document(
     )
     return {
         "document": document,
-        "message": f"Document uploaded and indexed into ChromaDB ({document.chunk_count} chunks).",
+        "message": f"Document uploaded and indexed in PostgreSQL ({document.chunk_count} chunks).",
     }
 
 

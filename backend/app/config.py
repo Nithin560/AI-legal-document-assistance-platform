@@ -41,10 +41,8 @@ class Settings(BaseSettings):
     ikanoon_candidate_limit: int = 15
     ikanoon_max_document_chars: int = 250000
 
-    # Embeddings and vector store (document mode)
-    embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
-    chroma_persist_directory: str = "./data/chroma"
-    chroma_collection_name: str = "lexfab_documents"
+    # PostgreSQL full-text document and precedent index
+    document_index_name: str = "lexfab_documents"
     document_retrieval_k: int = 4
 
     # Conversation/context management
@@ -82,10 +80,6 @@ class Settings(BaseSettings):
         if not path.is_absolute():
             path = (BACKEND_DIR / path).resolve()
         return path
-
-    @property
-    def chroma_dir_path(self) -> Path:
-        return self._resolve_path(self.chroma_persist_directory)
 
     @property
     def upload_dir_path(self) -> Path:

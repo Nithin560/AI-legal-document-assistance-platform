@@ -25,7 +25,7 @@ async def handle_chat(
     - Loads a bounded recent history window for the LLM (context management).
     - Routes retrieval/orchestration through LangGraph asynchronously:
       - research: Indian Kanoon API precedent search (async HTTP I/O)
-      - documents: RAG over uploaded document chunks in ChromaDB (retrieval offloaded to thread)
+      - documents: RAG over uploaded document chunks in PostgreSQL full-text search
     """
     normalized_mode = (mode or "research").strip().lower()
     session = get_or_create_session(

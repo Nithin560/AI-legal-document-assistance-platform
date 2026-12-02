@@ -35,8 +35,8 @@ Build and start the app:
 docker compose up --build
 ```
 
-The first start can take a while because Docker downloads dependencies and the
-document-embedding model. When the services are ready, open:
+The first start can take a while while Docker installs dependencies. When the
+services are ready, open:
 
 - **LexFab:** <http://localhost:5173>
 - **Backend health check:** <http://localhost:8000/api/health>
@@ -65,7 +65,8 @@ background containers. By contrast, pressing **Ctrl+C** on a foreground
 docker compose down
 ```
 
-This leaves the database, uploaded files, and indexes in their Docker volumes.
+This leaves the database, indexed document text, and uploaded files in their
+Docker volumes.
 Avoid `docker compose down -v` unless you deliberately want to delete that
 saved data.
 
@@ -89,8 +90,7 @@ network; from inside the backend, the database hostname is `db` (not
 
 Compose also starts the services in order. It waits for PostgreSQL's readiness
 check before starting the backend, then waits for the backend health endpoint
-before starting the frontend. The backend health check can take longer on a
-first start while the embedding model initializes. Repeated
+before starting the frontend. Repeated
 `GET /api/health ... 200 OK` lines in attached logs are normal health checks,
 not repeated user queries.
 
@@ -99,13 +99,25 @@ not repeated user queries.
 Named Docker volumes preserve:
 
 - PostgreSQL data, including saved conversations
-- ChromaDB's vector index
+- Indexed document and precedent text used by PostgreSQL full-text search
 - Uploaded PDFs
-- The downloaded embedding-model cache
 
 These volumes survive `docker compose down`, which removes the running
 containers. Removing the volumes with `docker compose down -v` deletes the
-persistent database, document index, uploads, and model cache too.
+persistent database, indexed text, and uploads too.
+
+### Deploying on a free host
+
+The backend uses PostgreSQL full-text search instead of loading a local
+Sentence Transformers model and ChromaDB. This reduces memory use and stores
+chat history and searchable document chunks in the same PostgreSQL database.
+Search is keyword-based rather than semantic, so results may be less relevant
+for queries that use different wording from the source text.
+
+For a host with an ephemeral filesystem, set `DATABASE_URL` to a hosted
+PostgreSQL database so chat history and indexed text persist across restarts.
+The original PDF files may not persist on a free host, but indexed text and
+conversation history remain in PostgreSQL.
 
 ### Handy Docker commands
 
@@ -209,11 +221,10 @@ flowchart LR
     API -->|PDF text extraction| PDF[PyPDF]
     Kanoon --> Chunks[Shared text chunking]
     PDF --> Chunks
-    Chunks --> Embeddings[Sentence Transformers]
-    Embeddings --> Vectors[(ChromaDB)]
-    API --> Vectors
-    API --> History[(PostgreSQL sessions and messages)]
-    Vectors --> Workflow[LangGraph retrieve and answer]
+    Chunks --> SearchIndex[(PostgreSQL full-text index)]
+    API --> SearchIndex
+    API --> History[(PostgreSQL sessions, messages, and indexed text)]
+    SearchIndex --> Workflow[LangGraph retrieve and answer]
     History --> Workflow
     Workflow --> Gemini[Google Gemini]
     Gemini --> API
@@ -234,10 +245,9 @@ for the next visit.
 | LangChain and LangGraph | Connect document processing, retrieval, and the answer workflow. |
 | Indian Kanoon API | Search for Indian legal decisions and retrieve available case text. |
 | PyPDF | Extract text and page information from uploaded PDFs. |
-| Sentence Transformers | Turn text into embeddings locally so relevant passages can be found. |
-| ChromaDB | Save and search those text embeddings. |
+| PostgreSQL full-text search | Index and retrieve document and precedent passages without a local embedding model. |
 | Google Gemini | Generate answers using the retrieved evidence and conversation context. |
-| PostgreSQL and SQLAlchemy | Save conversations, messages, and document details. |
+| PostgreSQL and SQLAlchemy | Save conversations, messages, document details, and searchable text chunks. |
 | Docker Compose | Start the frontend, backend, and database together. |
 
 ## Project layout
@@ -251,7 +261,7 @@ LexFab_AI/
 ├── backend/
 │   ├── app/
 │   │   ├── api/                 # HTTP endpoints
-│   │   ├── core/                # Gemini, embeddings, and vector-store setup
+│   │   ├── core/                # Gemini integration
 │   │   ├── db/                  # PostgreSQL models and connections
 │   │   ├── graph/               # Retrieve-and-answer workflow
 │   │   ├── rag/                 # PDF/text ingestion and retrieval

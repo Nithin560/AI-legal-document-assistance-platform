@@ -16,11 +16,6 @@ langchain-text-splitters>=0.3.0
 langchain-google-genai>=2.0.0
 langgraph>=0.2.0
 
-# Vector store and embeddings
-chromadb>=0.5.0
-langchain-chroma>=0.1.2
-sentence-transformers>=3.0.0
-
 # Document loading
 pypdf>=4.2.0
 

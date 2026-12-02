@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -66,3 +66,17 @@ class Document(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     session: Mapped[ChatSession | None] = relationship(back_populates="documents")
+
+
+class SearchChunk(Base):
+    __tablename__ = "search_chunks"
+    __table_args__ = (
+        Index("ix_search_chunks_collection_document", "collection_name", "document_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    collection_name: Mapped[str] = mapped_column(String(255))
+    document_id: Mapped[str] = mapped_column(String(255))
+    content: Mapped[str] = mapped_column(Text)
+    document_metadata: Mapped[dict] = mapped_column("metadata", JSON, default=dict)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)

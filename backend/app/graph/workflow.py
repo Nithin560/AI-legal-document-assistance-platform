@@ -30,7 +30,7 @@ async def run_chat_workflow(
     document_id: str | None = None,
     chat_history: list[dict[str, str]] | None = None,
 ) -> GraphState:
-    """Run the chat workflow asynchronously (async Kanoon/LLM, offloaded Chroma retrieval)."""
+    """Run the chat workflow asynchronously with database-backed retrieval."""
     graph = get_chat_graph()
     initial_state: GraphState = {
         "question": question,

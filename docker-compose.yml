@@ -27,9 +27,7 @@ services:
       - ./backend/.env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-lexfab}
-      CHROMA_PERSIST_DIRECTORY: /app/data/chroma
       UPLOAD_DIRECTORY: /app/uploads
-      HF_HOME: /root/.cache/huggingface
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       IKANOON_TIMEOUT_SECONDS: ${IKANOON_TIMEOUT_SECONDS:-12}
     ports:
@@ -39,11 +37,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
-      start_period: 180s
+      start_period: 30s
     volumes:
-      - backend_chroma:/app/data/chroma
       - backend_uploads:/app/uploads
-      - backend_model_cache:/root/.cache/huggingface
     depends_on:
       db:
         condition: service_healthy
@@ -62,6 +58,4 @@ services:
 
 volumes:
   postgres_data:
-  backend_chroma:
   backend_uploads:
-  backend_model_cache:

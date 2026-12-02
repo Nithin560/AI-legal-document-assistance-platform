@@ -27,12 +27,10 @@ def health_check():
         "kanoon_configured": bool(settings.ikanoon_api_token),
         "modes": {
             "precedent_search": "Indian Kanoon API retrieval + Gemini generation (LangGraph orchestration)",
-            "document_qa": "PDF upload + sentence-transformer embeddings + ChromaDB retrieval + Gemini generation with conversation memory/context management",
+            "document_qa": "PDF upload + PostgreSQL full-text retrieval + Gemini generation with conversation memory/context management",
         },
-        "vector_store": {
-            "provider": "chromadb",
-            "persist_directory": str(settings.chroma_dir_path),
-            "collection": settings.chroma_collection_name,
+        "document_search": {
+            "provider": "postgresql_full_text",
+            "collection": settings.document_index_name,
         },
-        "embeddings_model": settings.embedding_model_name,
     }

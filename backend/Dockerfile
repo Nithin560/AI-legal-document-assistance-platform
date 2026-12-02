@@ -17,8 +17,8 @@ RUN pip install --upgrade pip \
 
 COPY . .
 
-# Ensure runtime data directories exist (also used as volume mount points).
-RUN mkdir -p /app/data/chroma /app/uploads
+# Ensure the upload directory exists.
+RUN mkdir -p /app/uploads
 
 EXPOSE 8000
 

@@ -43,14 +43,14 @@ def retrieve_ranked_precedents(
             evidence,
             document_id=document_id,
             metadata=metadata,
-            collection_name=settings.chroma_collection_name,
+            collection_name=settings.document_index_name,
         )
 
         passages = retrieve_documents(
             query,
             k=1,
             document_id=document_id,
-            collection_name=settings.chroma_collection_name,
+            collection_name=settings.document_index_name,
         )
         if not passages:
             continue
@@ -70,7 +70,7 @@ def retrieve_ranked_precedents(
     ranked.sort(
         key=lambda item: (
             item["score"] is None,
-            item["score"] if item["score"] is not None else item["candidate_index"],
+            -(item["score"] if item["score"] is not None else 0),
             item["candidate_index"],
         )
     )

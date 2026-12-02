@@ -5,13 +5,17 @@ from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 from langchain_core.documents import Document
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
+from app.db.models import SearchChunk
 from app.rag.precedent import (
     format_ranked_precedent_context,
     ranked_precedents_to_sources,
     retrieve_ranked_precedents,
 )
 from app.rag.ingestion import ingest_pdf
+from app.rag.search_store import index_documents, search_documents
 from app.services.kanoon_service import KanoonAPIError, _extract_judgment_text, search_precedents
 from app.services.memory_service import build_contextual_retrieval_query, get_or_create_session
 from app.api.workspace import get_workspace_id
@@ -28,10 +32,10 @@ class PrecedentRagTests(unittest.TestCase):
         ingest_text_mock,
         get_settings_mock,
     ):
-        get_settings_mock.return_value = SimpleNamespace(chroma_collection_name="test")
+        get_settings_mock.return_value = SimpleNamespace(document_index_name="test")
         passage_by_id = {
-            "ikanoon-101": (Document(page_content="passage A", metadata={}), 0.6),
-            "ikanoon-202": (Document(page_content="passage B", metadata={}), 0.2),
+            "ikanoon-101": (Document(page_content="passage A", metadata={}), 0.2),
+            "ikanoon-202": (Document(page_content="passage B", metadata={}), 0.6),
         }
         retrieve_documents_mock.side_effect = (
             lambda query, **kwargs: [passage_by_id[kwargs["document_id"]]]
@@ -77,7 +81,7 @@ class PrecedentRagTests(unittest.TestCase):
         ingest_text_mock,
         get_settings_mock,
     ):
-        get_settings_mock.return_value = SimpleNamespace(chroma_collection_name="test")
+        get_settings_mock.return_value = SimpleNamespace(document_index_name="test")
         ranked = retrieve_ranked_precedents(
             "unrelated query",
             [{"tid": "101", "headline": "A short search result"}],
@@ -112,23 +116,21 @@ class PrecedentRagTests(unittest.TestCase):
         with self.assertRaises(HTTPException):
             get_workspace_id("not-a-workspace")
 
-    @patch("app.rag.ingestion.get_vectorstore")
+    @patch("app.rag.ingestion.index_documents")
     @patch("app.rag.ingestion.PyPDFLoader")
-    def test_pdf_page_metadata_is_one_based(self, loader_mock, get_vectorstore_mock):
+    def test_pdf_page_metadata_is_one_based(self, loader_mock, index_documents_mock):
         page_documents = [
             Document(page_content="Page one", metadata={"page": 0}),
             Document(page_content="Page two", metadata={"page": 1}),
         ]
         loader_mock.return_value.load.return_value = page_documents
-        vectorstore = get_vectorstore_mock.return_value
-
         count = ingest_pdf(
             "sample.pdf",
             document_id=uuid.uuid4(),
             filename="sample.pdf",
         )
 
-        stored_documents = vectorstore.add_documents.call_args.args[0]
+        stored_documents = index_documents_mock.call_args.args[0]
         self.assertEqual(count, 2)
         self.assertEqual([document.metadata["page"] for document in stored_documents], [1, 2])
         self.assertEqual([document.metadata["page_index"] for document in stored_documents], [0, 1])
@@ -157,6 +159,79 @@ class PrecedentRagTests(unittest.TestCase):
         self.assertEqual(result, {"workspace_id": workspace_id})
         self.assertEqual(db.execute.call_count, 2)
         db.commit.assert_called_once()
+
+
+class SearchStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = create_engine("sqlite:///:memory:")
+        SearchChunk.__table__.create(self.engine)
+        self.session_factory = sessionmaker(bind=self.engine)
+        session_patch = patch("app.rag.search_store.SessionLocal", self.session_factory)
+        session_patch.start()
+        self.addCleanup(session_patch.stop)
+        self.addCleanup(self.engine.dispose)
+
+    def test_search_filters_by_document_and_ranks_keyword_matches(self):
+        index_documents(
+            [
+                Document(
+                    page_content="The termination clause requires written notice.",
+                    metadata={"document_id": "doc-a", "page": 1},
+                ),
+                Document(
+                    page_content="Payment is due within thirty days.",
+                    metadata={"document_id": "doc-b", "page": 2},
+                ),
+            ],
+            ids=["doc-a:0", "doc-b:0"],
+            collection_name="test",
+        )
+
+        results = search_documents(
+            "termination notice",
+            k=4,
+            document_ids=["doc-a"],
+            collection_name="test",
+        )
+
+        self.assertEqual(len(results), 1)
+        self.assertIn("termination clause", results[0][0].page_content)
+        self.assertEqual(results[0][0].metadata["page"], 1)
+
+    def test_reindexing_replaces_old_chunks_for_same_document(self):
+        index_documents(
+            [
+                Document(
+                    page_content="Old contract wording.",
+                    metadata={"document_id": "doc-a", "content_hash": "old"},
+                )
+            ],
+            ids=["doc-a:0"],
+            collection_name="test",
+        )
+        index_documents(
+            [
+                Document(
+                    page_content="Amended contract wording.",
+                    metadata={"document_id": "doc-a", "content_hash": "new"},
+                )
+            ],
+            ids=["doc-a:0"],
+            collection_name="test",
+        )
+
+        self.assertEqual(
+            search_documents("old", k=4, document_ids=["doc-a"], collection_name="test"),
+            [],
+        )
+        results = search_documents(
+            "amended wording",
+            k=4,
+            document_ids=["doc-a"],
+            collection_name="test",
+        )
+        self.assertEqual(len(results), 1)
+        self.assertIn("Amended", results[0][0].page_content)
 
 
 class KanoonApiTests(unittest.IsolatedAsyncioTestCase):

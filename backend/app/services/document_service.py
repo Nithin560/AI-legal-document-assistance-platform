@@ -52,7 +52,7 @@ async def upload_and_ingest_document(
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are supported.")
 
-    # File save and PDF ingestion (embedding + Chroma upsert) are blocking; offload to threads.
+    # File save and PDF ingestion are blocking; offload them from the event loop.
     stored_path, file_size = await asyncio.to_thread(save_upload, file, settings.upload_dir_path)
     document_id = uuid.uuid4()
 
@@ -62,7 +62,7 @@ async def upload_and_ingest_document(
             stored_path,
             document_id=document_id,
             filename=filename,
-            collection_name=settings.chroma_collection_name,
+            collection_name=settings.document_index_name,
         )
     except Exception as exc:
         stored_path.unlink(missing_ok=True)
@@ -77,7 +77,7 @@ async def upload_and_ingest_document(
         content_type=file.content_type or "application/pdf",
         file_size=file_size,
         chunk_count=chunk_count,
-        collection_name=settings.chroma_collection_name,
+        collection_name=settings.document_index_name,
     )
     db.add(document)
     db.commit()

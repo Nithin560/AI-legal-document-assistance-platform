@@ -50,7 +50,7 @@ async def retrieve_node(state: GraphState) -> dict[str, Any]:
     """Retrieve context for the current question asynchronously.
 
     - research mode: fetch precedents from the Indian Kanoon API (async HTTP I/O).
-    - documents mode: retrieve relevant chunks from ChromaDB (sync work offloaded to a thread).
+    - documents mode: retrieve relevant chunks from PostgreSQL full-text search.
     """
     question = (state.get("question") or "").strip()
     retrieval_query = build_contextual_retrieval_query(question, state.get("chat_history", []))
@@ -64,7 +64,7 @@ async def retrieve_node(state: GraphState) -> dict[str, Any]:
     try:
         if mode == "documents":
             k = max(1, int(settings.document_retrieval_k))
-            # Chroma/sentence-transformer retrieval is CPU-bound/sync; run off the event loop.
+            # Database retrieval is synchronous; run it off the event loop.
             results = await asyncio.to_thread(
                 retrieve_documents,
                 retrieval_query,

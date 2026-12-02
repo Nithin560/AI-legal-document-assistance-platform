@@ -1,8 +1,7 @@
-from typing import Any
-
 from langchain_core.documents import Document
 
-from app.core.vectorstore import get_vectorstore
+from app.config import get_settings
+from app.rag.search_store import search_documents
 
 
 def retrieve_documents(
@@ -13,30 +12,16 @@ def retrieve_documents(
     document_ids: list[str] | None = None,
     collection_name: str | None = None,
 ) -> list[tuple[Document, float | None]]:
-    """Retrieve relevant chunks from ChromaDB with optional document filtering."""
-    vectorstore = get_vectorstore(collection_name=collection_name)
-    search_filter: dict[str, Any] | None = None
+    """Retrieve matching chunks from PostgreSQL full-text search."""
+    normalized_ids = list(dict.fromkeys(document_ids or []))
     if document_id:
-        search_filter = {"document_id": document_id}
-    elif document_ids:
-        normalized_ids = list(dict.fromkeys(document_ids))
-        search_filter = (
-            {"document_id": normalized_ids[0]}
-            if len(normalized_ids) == 1
-            else {"document_id": {"$in": normalized_ids}}
-        )
-
-    # Prefer similarity_search_with_score when available.
-    try:
-        if search_filter is not None:
-            return vectorstore.similarity_search_with_score(query, k=k, filter=search_filter)
-        return vectorstore.similarity_search_with_score(query, k=k)
-    except TypeError:
-        # Older interfaces may not accept filter or score variants consistently.
-        if hasattr(vectorstore, "similarity_search"):
-            docs = vectorstore.similarity_search(query, k=k, filter=search_filter) if search_filter else vectorstore.similarity_search(query, k=k)
-            return [(doc, None) for doc in docs]
-        raise
+        normalized_ids = [document_id]
+    return search_documents(
+        query,
+        k=k,
+        document_ids=normalized_ids or None,
+        collection_name=collection_name or get_settings().document_index_name,
+    )
 
 
 def format_retrieved_context(results: list[tuple[Document, float | None]]) -> str:
