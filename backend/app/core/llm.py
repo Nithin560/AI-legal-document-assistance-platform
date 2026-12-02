@@ -30,7 +30,7 @@ def _build_chat_model(model_name: str):
         model=model_name,
         google_api_key=settings.google_api_key,
         temperature=settings.gemini_temperature,
-        max_tokens=1600,
+        max_tokens=4096,
         request_timeout=15,
         retries=2,
         convert_system_message_to_human=True,
