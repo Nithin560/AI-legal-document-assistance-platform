@@ -100,7 +100,7 @@ def format_ranked_precedent_context(cases: list[dict[str, Any]]) -> str:
             f"Supporting retrieved passage:\n{case.get('passage') or ''}",
         ]
         if case.get("retrieval_note"):
-            lines.append(f"Retrieval note: {case['retrieval_note']}")
+            lines.append(f"Retrieval limitation: {case['retrieval_note']}")
         sections.append("\n".join(lines))
     return "\n\n".join(sections)
 
