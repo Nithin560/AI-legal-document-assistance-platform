@@ -117,13 +117,16 @@ function FormattedMessage({ text }) {
     <>
       {lines.map((line, index) => {
         const labelMatch = line.match(labelRegex);
+        const standaloneHeading = /^\s*(Precedent\s+List|Conclusion)\s*:?\s*$/i.test(line);
         const responseLabel = labelMatch?.[2]
           .replace(/\*\*/g, "")
           .replace(/^\s*\[\s*Precedent\s+(\d+)\s*\]\s*$/i, "Case $1")
           .trim();
         return (
           <React.Fragment key={`line-${index}`}>
-            {labelMatch ? (
+            {standaloneHeading ? (
+              <strong className="response-label">{line.trim().replace(/:$/, "")}</strong>
+            ) : labelMatch ? (
               <>
                 {labelMatch[1]}
                 <strong className="response-label">{responseLabel}</strong>
