@@ -158,9 +158,18 @@ async def search_precedents(query: str, *, pagenum: int = 0, max_results: int | 
                         return
 
                 if document_response.status_code >= 400:
-                    item["retrieval_note"] = (
-                        f"Full judgment unavailable (HTTP {document_response.status_code}); using search snippet only."
-                    )
+                    if document_response.status_code == 405:
+                        item["retrieval_note"] = (
+                            "The provider rejected full-document retrieval; using search snippets only."
+                        )
+                    elif document_response.status_code in {401, 403}:
+                        item["retrieval_note"] = (
+                            "Full-document access was not authorized; using search snippets only."
+                        )
+                    else:
+                        item["retrieval_note"] = (
+                            "The provider could not supply the full judgment; using search snippets only."
+                        )
                     logger.warning(
                         "Indian Kanoon full-text request for document %s returned HTTP %s.",
                         item["tid"],
