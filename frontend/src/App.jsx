@@ -44,6 +44,8 @@ function FormattedMessage({ text }) {
     .replace(/^Precedents were retrieved from the Indian Kanoon API, but Gemini generation failed\..*?\n+/i, "")
     .replace(/^Retrieved precedents:\s*\n+/i, "")
     .replace(/^Indian Kanoon search results\s*\(.*?\):\s*\n+/i, "")
+    .replace(/\b(?:due to |because of )?(?:retrieval limitations\s*)?\(?HTTP\s+\d+\)?/gi, "provider full-document retrieval limitations")
+    .replace(/\bHTTP\s+\d+\b/gi, "provider full-document retrieval limitations")
     .trim();
   const lines = cleaned.split("\n");
   const labelRegex = /^(\s*(?:(?:[-*]\s+|\d+[.)]\s+))?)(\s*(?:\*\*)?(?:\[\s*Precedent\s*\d+\s*\]|Case\s+\d+|(?:Case Title|Title|Court and Date|Court & Date|Citation or Case ID|Citation|Source-Supported Relevant Facts(?: and Issue\s*\/\s*Holding)?|Issue\s*\/\s*Holding|Relevance Assessment|Supporting Retrieved Passage|Court\/Source|Court|Date|Doc ID|Source URL|URL|Snippet|Source|Relevance|Conclusion|Author|Bench|Document Type)\s*:)(?:\*\*)?)\s*(.*)$/i;
